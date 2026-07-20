@@ -1,0 +1,12 @@
+{
+  "name": "mixx-app",
+  "version": "1.0.0",
+  "description": "Simple entry & admin panel for Mixx",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
