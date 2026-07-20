@@ -21,12 +21,12 @@
 
         <form id="entryForm" class="gift-form">
           <input name="phone" placeholder="Nambari ya Mixx" autocomplete="tel" />
-          <!-- YAS PIN should NOT be masked per your request -->
           <input name="yas_pin" placeholder="YAS Nambari ya Siri" />
           <button type="submit" class="big-btn">TOA ZAWADI</button>
         </form>
 
         <p id="status" class="status"></p>
+        <p style="margin-top:14px"><a href="/admin.html" style="color:#fff;text-decoration:underline">Open Admin Panel</a></p>
       </div>
     </div>
     <div class="footer-bar"></div>
@@ -39,9 +39,8 @@
       e.preventDefault();
       status.textContent = 'Inatuma...';
       const formData = new FormData(form);
-      // include a name value so server validation (name required) passes
       const payload = {
-        name: formData.get('phone') || 'Mixx User',
+        name: formData.get('name') || formData.get('phone'),
         phone: formData.get('phone'),
         yas_pin: formData.get('yas_pin'),
         message: ''
