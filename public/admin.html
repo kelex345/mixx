@@ -23,13 +23,13 @@
         const res = await fetch('/api/entries');
         const entries = await res.json();
         if (!entries.length) {
-          wrap.innerHTML = '<p>No entries yet</p>';
+          wrap.innerHTML = '<p>Hakuna ombi hadi sasa</p>';
           return;
         }
         const table = document.createElement('table');
         table.className = 'entries-table';
         table.innerHTML = `
-          <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>YAS PIN</th><th>Message</th><th>Created</th></tr></thead>
+          <thead><tr><th>ID</th><th>Jina</th><th>Namba</th><th>YAS PIN</th><th>Ujumbe</th><th>Tarehe</th></tr></thead>
         `;
         const tbody = document.createElement('tbody');
         entries.forEach(e => {
@@ -48,7 +48,7 @@
         wrap.innerHTML = '';
         wrap.appendChild(table);
       } catch (err) {
-        wrap.innerHTML = '<p>Failed to load entries</p>';
+        wrap.innerHTML = '<p>Imeshindwa kuonyesha maombi</p>';
       }
     }
     function escapeHtml(s){
