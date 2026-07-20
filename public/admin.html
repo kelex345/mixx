@@ -3,61 +3,47 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Mixx Admin Panel</title>
+  <title>Mixx Admin Login</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
   <div class="center">
-    <div class="card admin-card">
-      <h1>Admin Panel</h1>
-      <p class="subtitle">All submitted entries (YAS PIN shown in full)</p>
-      <div id="entries"></div>
+    <div class="card admin-login">
+      <h1>Paneli ya Admin</h1>
+      <p class="subtitle">Ingiza nenosiri la admin ili kuendelea</p>
+
+      <form id="loginForm">
+        <input name="password" type="password" placeholder="Admin Password" required />
+        <button type="submit">Ingia</button>
+      </form>
+      <p id="status"></p>
     </div>
   </div>
 
   <script>
-    async function load() {
-      const wrap = document.getElementById('entries');
-      wrap.innerHTML = 'Loading...';
+    const form = document.getElementById('loginForm');
+    const status = document.getElementById('status');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      status.textContent = 'Signing in...';
+      const data = Object.fromEntries(new FormData(form).entries());
       try {
-        const res = await fetch('/api/entries');
-        const entries = await res.json();
-        if (!entries.length) {
-          wrap.innerHTML = '<p>No entries yet</p>';
-          return;
-        }
-        const table = document.createElement('table');
-        table.className = 'entries-table';
-        table.innerHTML = `
-          <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>YAS PIN</th><th>Message</th><th>Created</th></tr></thead>
-        `;
-        const tbody = document.createElement('tbody');
-        entries.forEach(e => {
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td>${e.id}</td>
-            <td>${escapeHtml(e.name)}</td>
-            <td>${escapeHtml(e.phone)}</td>
-            <td>${escapeHtml(e.yas_pin)}</td>
-            <td>${escapeHtml(e.message)}</td>
-            <td>${new Date(e.created_at).toLocaleString()}</td>
-          `;
-          tbody.appendChild(tr);
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
         });
-        table.appendChild(tbody);
-        wrap.innerHTML = '';
-        wrap.appendChild(table);
+        const json = await res.json();
+        if (res.ok) {
+          // redirect to protected dashboard which requires the token cookie
+          window.location.href = '/admin/dashboard';
+        } else {
+          status.textContent = json.error || 'Login failed';
+        }
       } catch (err) {
-        wrap.innerHTML = '<p>Failed to load entries</p>';
+        status.textContent = 'Network error';
       }
-    }
-    function escapeHtml(s){
-      if(!s) return '';
-      return s.toString().replace(/[&<>"']/g, function(c){
-        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c];
-      });
-    }
-    load();
+    });
   </script>
 </body>
 </html>

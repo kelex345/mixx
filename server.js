@@ -1,14 +1,23 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+const cookieParser = require('cookie-parser');
 const app = express();
 const DATA_FILE = path.join(__dirname, 'data.json');
+const ADMIN_FILE = path.join(__dirname, 'admin.json');
 
 app.use(express.json());
+app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Ensure data file exists
 if (!fs.existsSync(DATA_FILE)) fs.writeFileSync(DATA_FILE, '[]', 'utf8');
+// Ensure admin file exists with default password and unused
+if (!fs.existsSync(ADMIN_FILE)) {
+  const admin = { password: 'Brian4843', used: false, token: null };
+  fs.writeFileSync(ADMIN_FILE, JSON.stringify(admin, null, 2), 'utf8');
+}
 
 function readData() {
   try {
@@ -20,6 +29,17 @@ function readData() {
 }
 function writeData(data) {
   fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf8');
+}
+function readAdmin() {
+  try {
+    const raw = fs.readFileSync(ADMIN_FILE, 'utf8');
+    return JSON.parse(raw || '{}');
+  } catch (e) {
+    return { password: 'Brian4843', used: false, token: null };
+  }
+}
+function writeAdmin(obj) {
+  fs.writeFileSync(ADMIN_FILE, JSON.stringify(obj, null, 2), 'utf8');
 }
 
 // Submit entry
@@ -42,11 +62,62 @@ app.post('/api/entries', (req, res) => {
   res.json({ success: true, entry });
 });
 
-// Admin: list entries
+// Admin login (one-time password)
+app.post('/api/admin/login', (req, res) => {
+  const { password } = req.body;
+  if (!password) return res.status(400).json({ error: 'password required' });
+  const admin = readAdmin();
+  if (admin.used) {
+    return res.status(403).json({ error: 'Password already used and cannot be reused' });
+  }
+  if (password !== admin.password) {
+    return res.status(401).json({ error: 'Invalid password' });
+  }
+  // Password correct and not used yet -> generate token and mark used
+  const token = crypto.randomBytes(24).toString('hex');
+  admin.token = token;
+  admin.used = true; // mark as used so it cannot be reused later
+  writeAdmin(admin);
+  // Set HttpOnly cookie valid for the browser session
+  res.cookie('admin_token', token, { httpOnly: true, sameSite: 'lax' });
+  res.json({ success: true });
+});
+
+// Admin logout - clears session token (admin cannot login again because used remains true)
+app.post('/api/admin/logout', (req, res) => {
+  const admin = readAdmin();
+  // clear stored token so existing cookie is invalid
+  admin.token = null;
+  writeAdmin(admin);
+  res.clearCookie('admin_token');
+  res.json({ success: true });
+});
+
+// Admin: list entries (protected)
 app.get('/api/entries', (req, res) => {
+  // allow access if request comes from server-side (e.g., dashboard route) OR if admin cookie valid
+  const admin = readAdmin();
+  const token = req.cookies && req.cookies.admin_token;
+  if (!token || !admin.token || token !== admin.token) {
+    // Not authenticated
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
   const entries = readData();
   res.json(entries.reverse()); // newest first
 });
+
+// Serve admin dashboard only when authenticated
+app.get('/admin/dashboard', (req, res) => {
+  const admin = readAdmin();
+  const token = req.cookies && req.cookies.admin_token;
+  if (!token || !admin.token || token !== admin.token) {
+    return res.redirect('/admin.html');
+  }
+  // send dashboard HTML from templates
+  res.sendFile(path.join(__dirname, 'templates', 'admin_dashboard.html'));
+});
+
+// If someone requests /api/entries without cookie (like public admin.html), return 401
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
