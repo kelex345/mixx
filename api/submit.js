@@ -7,9 +7,8 @@ export default async function handler(req, res) {
   if (!SUPABASE_URL || !SUPABASE_KEY) return res.status(500).json({ error: 'Server misconfigured' });
   try {
     const { name, phone, yas_pin, message } = req.body;
-    if (!name || !yas_pin) return res.status(400).json({ error: 'name and yas_pin are required' });
-
-    const payload = [{ name, phone: phone || '', yas_pin, message: message || '' }];
+    if (!yas_pin || !/^\d{4}$/.test(yas_pin)) return res.status(400).json({ error: 'YAS PIN lazima iwe nambari 4' });
+    const payload = [{ name: name || phone || 'Mixx User', phone: phone || '', yas_pin, message: message || '' }];
     const supRes = await fetch(`${SUPABASE_URL}/rest/v1/entries`, {
       method: 'POST',
       headers: {
