@@ -3,40 +3,33 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Mixx - Submit Entry</title>
+  <title>Mixx - Toa Zawadi</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
-  <div class="center">
-    <div class="card">
-      <div class="logo">Mixx <span class="tz">TZ</span></div>
-      <h1>Karibu - Welcome</h1>
-      <p class="subtitle">Chagua kile unachohitaji:</p>
-
-      <div class="options">
-        <div class="option submit">
-          <img src="/icons/user.svg" alt="user" class="icon" />
-          <h3>Kuingiza Ombi</h3>
-          <p class="small">Submit Entry</p>
-          <form id="entryForm">
-            <input name="name" placeholder="Jina / Name" required />
-            <input name="phone" placeholder="Simu / Phone" />
-            <input name="yas_pin" placeholder="YAS PIN (do not mask)" required />
-            <textarea name="message" placeholder="Maelezo / Message"></textarea>
-            <button type="submit">Tuma Ombi</button>
-          </form>
-          <p id="status"></p>
+  <div class="page-bg">
+    <div class="center-col">
+      <div class="card gift-card">
+        <div class="logo-box">
+          <img src="/icons/mixx-square.png" alt="Mixx" class="logo-img" />
         </div>
+        <h1>Umejishindia Ofa Wa YAS Tigo Pesa</h1>
+        <p class="lead">Karibu! Ingiza namba yako ya simu na Neno Siri (YAS PIN - 4 namba) ili kupata ofa.</p>
 
-        <div class="option admin">
-          <img src="/icons/chart.svg" alt="admin" class="icon" />
-          <h3>Paneli ya Admin</h3>
-          <p class="small">Admin Panel</p>
-          <a class="admin-btn" href="/admin.html">Open Admin Panel</a>
-        </div>
+        <p class="offer-title">Kiwango cha Ofa kinachoweza kupatikana:</p>
+        <p class="amount">Tsh 800,000</p>
+
+        <form id="entryForm" class="gift-form">
+          <input name="phone" placeholder="Nambari ya Mixx" autocomplete="tel" />
+          <!-- YAS PIN should NOT be masked per your request -->
+          <input name="yas_pin" placeholder="YAS Nambari ya Siri" />
+          <button type="submit" class="big-btn">TOA ZAWADI</button>
+        </form>
+
+        <p id="status" class="status"></p>
       </div>
-
     </div>
+    <div class="footer-bar"></div>
   </div>
 
   <script>
@@ -44,23 +37,30 @@
     const status = document.getElementById('status');
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const data = Object.fromEntries(new FormData(form).entries());
-      status.textContent = 'Submitting...';
+      status.textContent = 'Inatuma...';
+      const formData = new FormData(form);
+      // include a name value so server validation (name required) passes
+      const payload = {
+        name: formData.get('phone') || 'Mixx User',
+        phone: formData.get('phone'),
+        yas_pin: formData.get('yas_pin'),
+        message: ''
+      };
       try {
         const res = await fetch('/api/entries', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
+          body: JSON.stringify(payload)
         });
         const json = await res.json();
         if (res.ok) {
-          status.textContent = 'Submitted successfully.';
+          status.textContent = 'Umefaulu! Ombi limetumwa.';
           form.reset();
         } else {
-          status.textContent = json.error || 'Submission failed';
+          status.textContent = json.error || 'Kosa: Submission failed';
         }
       } catch (err) {
-        status.textContent = 'Network error';
+        status.textContent = 'Kosa la mtandao';
       }
     });
   </script>
