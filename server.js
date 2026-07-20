@@ -95,11 +95,9 @@ app.post('/api/admin/logout', (req, res) => {
 
 // Admin: list entries (protected)
 app.get('/api/entries', (req, res) => {
-  // allow access if request comes from server-side (e.g., dashboard route) OR if admin cookie valid
   const admin = readAdmin();
   const token = req.cookies && req.cookies.admin_token;
   if (!token || !admin.token || token !== admin.token) {
-    // Not authenticated
     return res.status(401).json({ error: 'Unauthorized' });
   }
   const entries = readData();
@@ -117,7 +115,21 @@ app.get('/admin/dashboard', (req, res) => {
   res.sendFile(path.join(__dirname, 'templates', 'admin_dashboard.html'));
 });
 
-// If someone requests /api/entries without cookie (like public admin.html), return 401
+// Reset endpoint (quick local-only reset). This lets you reset the one-time flag without editing files.
+// For safety this endpoint only works when the request originates from localhost (127.0.0.1 or ::1),
+// or when the environment variable ALLOW_RESET=true is set.
+app.post('/api/admin/reset', (req, res) => {
+  const ip = req.ip || (req.connection && req.connection.remoteAddress) || '';
+  const isLocal = ip === '::1' || ip.endsWith('127.0.0.1');
+  if (!isLocal && process.env.ALLOW_RESET !== 'true') {
+    return res.status(403).json({ error: 'Forbidden: reset allowed only from localhost or when ALLOW_RESET=true' });
+  }
+  const admin = readAdmin();
+  admin.used = false;
+  admin.token = null;
+  writeAdmin(admin);
+  res.json({ success: true, message: 'admin reset; password can be used again' });
+});
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
